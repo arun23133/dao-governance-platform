@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAO Governance Platform</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0b1220;color:#e8eef7}header{padding:28px 5vw;background:linear-gradient(120deg,#4c1d95,#831843)}
+main{padding:20px 5vw;max-width:1100px;margin:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#131e33;border:1px solid #263650;border-radius:14px;padding:16px;margin:10px 0}.big{font-size:30px;font-weight:700}
+button{background:#a78bfa;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;color:#2e1065}
+input,select{padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:4px}
+pre{white-space:pre-wrap;word-break:break-all;background:#0f172a;padding:14px;border-radius:10px;max-height:420px;overflow:auto}
+.muted{color:#94a3b8}.bar{height:12px;background:#334155;border-radius:6px;overflow:hidden;margin:8px 0;display:flex}
+.bar .for{background:#22c55e}.bar .against{background:#ef4444}.bar .abstain{background:#f59e0b}
+.for{color:#4ade80}.against{color:#f87171}.abstain{color:#fbbf24}</style></head>
+<body><header><h1>DAO Governance Platform</h1><p>Token-weighted voting · delegation · quorum &amp; thresholds · timelock queue · treasury ledger. All tokens are fictional demo tokens — execution is simulated, nothing touches a blockchain.</p></header>
+<main><section class="cards" id="stats"></section>
+<h2>Proposals</h2><div id="proposals"></div>
+<h2>Vote</h2>
+<input id="member" placeholder="member_id (see members)"><input id="proposal" placeholder="proposal_id">
+<select id="choice"><option>for</option><option>against</option><option>abstain</option></select>
+<button onclick="vote()">Vote</button>
+<pre id="out">Vote result appears here…</pre>
+<h2>Members &amp; voting power</h2><div id="members"></div>
+<h2>Treasury</h2><pre id="treasury"></pre>
+<h2>Analytics</h2><pre id="analytics"></pre></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+async function vote(){const r=await j('/api/proposals/'+encodeURIComponent($('proposal').value)+'/vote',
+ {method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({member_id:$('member').value,choice:$('choice').value})});
+ $('out').textContent=JSON.stringify(r,null,2);init();}
+async function init(){const a=await j('/api/analytics');
+ $('stats').innerHTML=[['Members',a.members],['Proposals',a.proposals],['Treasury',a.treasury_balance],
+  ['Delegated %',a.delegated_tokens_pct],['Avg participation %',a.avg_participation_pct??'—'],
+  ['Pass rate %',a.pass_rate_pct??'—']]
+  .map(([k,v])=>`<div class="card"><div class="muted">${esc(k)}</div><div class="big">${esc(v)}</div></div>`).join('');
+ $('analytics').textContent=JSON.stringify(a,null,2);
+ const proposals=await j('/api/proposals');
+ $('proposals').innerHTML=proposals.map(p=>{const t=p.tally,total=Math.max(1,t.cast_power);
+  const pct=v=>Math.min(100,Math.max(0,100*v/total));
+  return `<div class="card"><b>${esc(p.title)}</b><br>
+  <span class="muted">${esc(p.id)} · ${esc(p.type)} · ${esc(p.status)} · ends ${esc(p.voting_ends_at)}${p.eta?' · timelock ETA '+esc(p.eta):''}</span>
+  <div class="bar"><div class="for" style="width:${esc(pct(t.for))}%"></div><div class="against" style="width:${esc(pct(t.against))}%"></div><div class="abstain" style="width:${esc(pct(t.abstain))}%"></div></div>
+  <span class="for">For ${esc(t.for)}</span> · <span class="against">Against ${esc(t.against)}</span> ·
+  <span class="abstain">Abstain ${esc(t.abstain)}</span> · turnout ${esc(t.turnout_pct)}% (quorum ${esc(t.quorum_pct)}%${t.quorum_met?', met':''})</div>`}).join('')
+  ||'<p class="muted">No proposals — run with --seed-demo</p>';
+ const members=await j('/api/members');
+ $('members').innerHTML=members.map(m=>`<div class="card"><b>${esc(m.name)}</b>
+  <span class="muted">${esc(m.id)}</span> · tokens ${esc(m.token_balance)} · voting power ${esc(m.voting_power)}
+  ${m.delegated_to?'· delegates to '+esc(m.delegated_to):''}</div>`).join('')
+  ||'<p class="muted">No members yet</p>';
+ $('treasury').textContent=JSON.stringify(await j('/api/treasury'),null,2);}
+init();
+</script></body></html>
