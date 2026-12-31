@@ -1,0 +1,20 @@
+[build-system]
+requires=["setuptools>=61"]
+build-backend="setuptools.build_meta"
+
+[project]
+name="dao-governance-platform"
+version="1.0.0"
+description="DAO governance platform: token-weighted voting, delegation, quorum/thresholds, timelock queue, treasury ledger (fictional demo tokens, simulated execution)"
+readme="README.md"
+requires-python=">=3.10"
+license={text="MIT"}
+authors=[{name="Arun Patil"}]
+keywords=["dao","governance","voting","delegation","timelock","web3"]
+dependencies=[]
+
+[project.scripts]
+dao-governance="dao_governance.cli:main"
+
+[tool.setuptools.packages.find]
+include=["dao_governance*"]
